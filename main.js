@@ -16,11 +16,11 @@ document.addEventListener('DOMContentLoaded', () => {
             amountButtons.forEach(btn => btn.classList.remove('active'));
             
             if (button.classList.contains('custom')) {
-                customAmountInput.style.display = 'block';
+                customAmountInput.hidden = false;
                 selectedAmount = Number(document.getElementById('customAmount').value) || 0;
                 button.classList.add('active');
             } else {
-                customAmountInput.style.display = 'none';
+                customAmountInput.hidden = true;
                 button.classList.add('active');
                 selectedAmount = parseInt(button.dataset.amount);
             }
