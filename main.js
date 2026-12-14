@@ -1,16 +1,13 @@
-// Add Stripe initialization
-let stripe;
-fetch('/stripe-key')
-    .then(response => response.json())
-    .then(data => {
-        stripe = Stripe(data.publishableKey);
-    });
-
 document.addEventListener('DOMContentLoaded', () => {
     const amountButtons = document.querySelectorAll('.amount-btn');
     const customAmountInput = document.querySelector('.custom-amount-input');
     const donateButton = document.getElementById('donateButton');
     let selectedAmount = 0;
+    donateButton.disabled = true;
+    fetch('/checkout-status').then(r => r.json()).then(status => {
+        donateButton.disabled = !status.available;
+        if (!status.available) donateButton.textContent = 'Test checkout not configured';
+    }).catch(() => { donateButton.textContent = 'Local server required'; });
 
     // Handle amount button clicks
     amountButtons.forEach(button => {
@@ -19,10 +16,11 @@ document.addEventListener('DOMContentLoaded', () => {
             amountButtons.forEach(btn => btn.classList.remove('active'));
             
             if (button.classList.contains('custom')) {
-                customAmountInput.style.display = 'block';
+                customAmountInput.hidden = false;
+                selectedAmount = Number(document.getElementById('customAmount').value) || 0;
                 button.classList.add('active');
             } else {
-                customAmountInput.style.display = 'none';
+                customAmountInput.hidden = true;
                 button.classList.add('active');
                 selectedAmount = parseInt(button.dataset.amount);
             }
@@ -32,12 +30,12 @@ document.addEventListener('DOMContentLoaded', () => {
     // Handle custom amount input
     const customAmount = document.getElementById('customAmount');
     customAmount.addEventListener('input', (e) => {
-        selectedAmount = parseInt(e.target.value) || 0;
+        selectedAmount = Number(e.target.value) || 0;
     });
 
     // Update donate button click handler
     donateButton.addEventListener('click', async () => {
-        if (selectedAmount <= 0) {
+        if (!Number.isFinite(selectedAmount) || selectedAmount < 1 || selectedAmount > 1000) {
             alert('Please select or enter a valid donation amount');
             return;
         }
@@ -50,20 +48,15 @@ document.addEventListener('DOMContentLoaded', () => {
                     'Content-Type': 'application/json'
                 },
                 body: JSON.stringify({
-                    amount: selectedAmount * 100 // Convert to cents
+                    amount: Math.round(selectedAmount * 100) // Convert to cents
                 })
             });
 
             const session = await response.json();
-            
-            // Redirect to Stripe checkout
-            const result = await stripe.redirectToCheckout({
-                sessionId: session.id
-            });
-
-            if (result.error) {
-                throw new Error(result.error.message);
-            }
+            if (!response.ok) throw new Error(session.error || 'Checkout unavailable');
+            const checkout = new URL(session.url);
+            if (checkout.protocol !== 'https:' || checkout.hostname !== 'checkout.stripe.com') throw new Error('Unexpected checkout URL');
+            window.location.assign(checkout.href);
         } catch (error) {
             console.error('Payment failed:', error);
             alert('Payment processing failed. Please try again.');
