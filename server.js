@@ -13,7 +13,8 @@ function createApp({ stripe = null, baseUrl = "http://localhost:3000" } = {}) {
         scriptSrc: ["'self'"],
         styleSrc: ["'self'"],
         imgSrc: ["'self'", "https://cdn-icons-png.flaticon.com"],
-        connectSrc: ["'self'"]
+        connectSrc: ["'self'"],
+        upgradeInsecureRequests: null
     }}}));
     app.use(express.json({limit: "4kb"}));
     for (const file of ["index.html", "style.css", "main.js"]) {
